@@ -119,9 +119,20 @@ type Env struct {
 
 func get(k, def string) string {
 	if v, ok := os.LookupEnv(k); ok && strings.TrimSpace(v) != "" {
-		return strings.TrimSpace(v)
+		return unquote(strings.TrimSpace(v))
 	}
 	return def
+}
+
+// unquote removes one pair of matching surrounding quotes. Docker Compose
+// strips them from .env values, but other loaders (EasyPanel environment
+// tab, shells, test harnesses) may pass them through literally; values
+// containing "$" must be single-quoted for Compose.
+func unquote(v string) string {
+	if len(v) >= 2 && (v[0] == '\'' || v[0] == '"') && v[len(v)-1] == v[0] {
+		return v[1 : len(v)-1]
+	}
+	return v
 }
 
 func getBool(k string, def bool) bool {

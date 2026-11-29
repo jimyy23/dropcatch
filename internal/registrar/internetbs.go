@@ -196,7 +196,12 @@ func (b *InternetBS) Register(ctx context.Context, domain string) Result {
 			}
 			set("FirstName", b.ct.FirstName)
 			set("LastName", b.ct.LastName)
-			set("Organization", b.ct.Organization)
+			// .lu forbids an organization on the technical contact (live
+			// error 100002 "using organization as technical contact is not
+			// allowed", 2026-11-29)
+			if !(t == "Technical" && strings.HasSuffix(strings.ToLower(domain), ".lu")) {
+				set("Organization", b.ct.Organization)
+			}
 			set("Email", b.ct.Email)
 			set("PhoneNumber", b.ct.Phone)
 			set("Street", b.ct.Street)

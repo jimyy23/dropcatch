@@ -234,7 +234,7 @@ func (d *Dynadot) Register(ctx context.Context, domain string) Result {
 		return Result{Outcome: Fatal, Message: msg}
 	case 400:
 		low := strings.ToLower(msg)
-		if strings.Contains(low, "not supported") || strings.Contains(low, "could not parse") || strings.Contains(low, "invalid") || strings.Contains(low, "minimum registration period") {
+		if strings.Contains(low, "not supported") || strings.Contains(low, "unsupported") || strings.Contains(low, "could not parse") || strings.Contains(low, "invalid") || strings.Contains(low, "minimum registration period") {
 			return Result{Outcome: Fatal, Message: msg}
 		}
 		return Result{Outcome: Retryable, Message: msg}

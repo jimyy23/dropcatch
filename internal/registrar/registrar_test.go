@@ -643,3 +643,39 @@ func TestInternetBSTWCompanyNumber(t *testing.T) {
 		t.Fatal("only .tw gets the company number")
 	}
 }
+
+// live lem.lu probe (2026-11-29): .lu rejects an organization on the tech contact
+func TestInternetBSLUTechContactWithoutOrganization(t *testing.T) {
+	var got url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		got = r.PostForm
+		io.WriteString(w, `{"transactid":"x","status":"FAILURE","message":"Domain \"lem.lu\" is not available for registration","code":"100017"}`)
+	}))
+	defer srv.Close()
+	b := NewInternetBS(config.InternetBS{APIKey: "k", Password: "p"}, config.Contact{FirstName: "A", Organization: "Org", Country: "CA"}, false)
+	b.base = srv.URL
+	if res := b.Register(context.Background(), "lem.lu"); res.Outcome != Unavailable {
+		t.Fatalf("100017 => %s", res.Outcome)
+	}
+	if got.Has("Technical_Organization") || got.Get("Registrant_Organization") != "Org" {
+		t.Fatalf(".lu: no organization on the technical contact only: %v", got)
+	}
+	b.Register(context.Background(), "example.com")
+	if got.Get("Technical_Organization") != "Org" {
+		t.Fatal("other suffixes keep the organization")
+	}
+}
+
+func TestDynadotUnsupportedIsFatal(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(400)
+		io.WriteString(w, `{"code":400,"message":"Bad Request","error":{"description":"Unsupported domain type: {parameter}"}}`)
+	}))
+	defer srv.Close()
+	d := NewDynadot(config.Dynadot{APIKey: "K", APISecret: "S", ContactID: "1", Currency: "USD"}, config.Contact{}, false)
+	d.base = srv.URL
+	if res := d.Register(context.Background(), "lem.lu"); res.Outcome != Fatal {
+		t.Fatalf("unsupported suffix must stop the registrar, got %s", res.Outcome)
+	}
+}
