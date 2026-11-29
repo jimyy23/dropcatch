@@ -206,6 +206,13 @@ func (b *InternetBS) Register(ctx context.Context, domain string) Result {
 			set("CountryCode", b.ct.Country)
 		}
 	}
+	// .tw and its second-level zones: Internet.bs requires the registrant's
+	// company/VAT number (6-32 chars) even for individuals (live error
+	// 100003 "Required parameter registrant_x-tw-company-number missing").
+	// INTERNETBS_TW_COMPANY_NUMBER, default placeholder "00000000".
+	if d := strings.ToLower(domain); strings.HasSuffix(d, ".tw") && b.c.TWCompanyNumber != "" {
+		p.Set("registrant_x-tw-company-number", b.c.TWCompanyNumber)
+	}
 	if b.dry {
 		return Result{Outcome: DryRun, Message: "dry run: would call /Domain/Create for " + domain}
 	}

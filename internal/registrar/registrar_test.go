@@ -623,3 +623,23 @@ func TestSpaceship(t *testing.T) {
 		t.Errorf("missing contact: %v %v", ok, err)
 	}
 }
+
+func TestInternetBSTWCompanyNumber(t *testing.T) {
+	var got url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		got = r.PostForm
+		io.WriteString(w, `{"transactid":"x","status":"FAILURE","message":"Domain not available","code":"100002"}`)
+	}))
+	defer srv.Close()
+	b := NewInternetBS(config.InternetBS{APIKey: "k", Password: "p", TWCompanyNumber: "00000000"}, config.Contact{FirstName: "A", Country: "CA"}, false)
+	b.base = srv.URL
+	b.Register(context.Background(), "sina.com.tw")
+	if got.Get("registrant_x-tw-company-number") != "00000000" {
+		t.Fatalf(".tw must send the company number: %v", got)
+	}
+	b.Register(context.Background(), "example.com")
+	if got.Has("registrant_x-tw-company-number") {
+		t.Fatal("only .tw gets the company number")
+	}
+}

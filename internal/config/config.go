@@ -37,6 +37,7 @@ type InternetBS struct {
 	Test              bool
 	CloneContactsFrom string // CloneContactsFromDomain
 	PrivateWhois      string // FULL | PARTIAL | DISABLE
+	TWCompanyNumber   string // registrant_x-tw-company-number for .tw (6-32 chars)
 }
 
 type Netim struct {
@@ -179,7 +180,8 @@ func Load() Env {
 		InternetBS: InternetBS{
 			APIKey: get("INTERNETBS_API_KEY", ""), Password: get("INTERNETBS_PASSWORD", ""),
 			Test: getBool("INTERNETBS_TEST", false), CloneContactsFrom: get("INTERNETBS_CLONE_CONTACTS_FROM", ""),
-			PrivateWhois: strings.ToUpper(get("INTERNETBS_PRIVATE_WHOIS", "")),
+			PrivateWhois:    strings.ToUpper(get("INTERNETBS_PRIVATE_WHOIS", "")),
+			TWCompanyNumber: get("INTERNETBS_TW_COMPANY_NUMBER", "00000000"),
 		},
 		Netim: Netim{
 			ID: netimID, Password: get("NETIM_PASSWORD", ""), OTE: getBool("NETIM_OTE", false),
