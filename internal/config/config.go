@@ -170,7 +170,7 @@ func Load() Env {
 		Dynadot: Dynadot{
 			APIKey: get("DYNADOT_API_KEY", ""), APISecret: get("DYNADOT_API_SECRET", ""),
 			Sandbox: getBool("DYNADOT_SANDBOX", false), ContactID: get("DYNADOT_CONTACT_ID", ""),
-			Privacy: get("DYNADOT_PRIVACY", "full"), Currency: strings.ToLower(get("DYNADOT_CURRENCY", "usd")),
+			Privacy: get("DYNADOT_PRIVACY", "full"), Currency: strings.ToUpper(get("DYNADOT_CURRENCY", "USD")),
 		},
 		Porkbun: Porkbun{
 			APIKey: get("PORKBUN_API_KEY", ""), SecretKey: get("PORKBUN_SECRET_API_KEY", ""),

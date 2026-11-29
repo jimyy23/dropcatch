@@ -48,6 +48,16 @@ func TestDynadotSignatureAndOutcomes(t *testing.T) {
 	if parsed["domain"]["registrant_contact_id"] != float64(123) || parsed["domain"]["duration"] != float64(1) {
 		t.Fatalf("body: %s", gotBody)
 	}
+	var top map[string]any
+	json.Unmarshal([]byte(gotBody), &top)
+	if top["currency"] != "USD" {
+		t.Fatalf("register needs an upper-case currency (live API rejects \"usd\"): %v", top["currency"])
+	}
+	// the live 400 for a bad parameter is permanent
+	status, body = 400, `{"code":400,"message":"Bad Request","error":{"description":"Invalid value for parameter 'currency'. Expected one of the supported values, but received a string value."}}`
+	if res := d.Register(context.Background(), "example.com"); res.Outcome != Fatal {
+		t.Fatalf("400 invalid parameter => %s", res.Outcome)
+	}
 
 	status, body = 402, `{"code":402,"message":"Payment Required","error":{"description":"Insufficient funds."}}`
 	if res := d.Register(context.Background(), "example.com"); res.Outcome != Fatal {

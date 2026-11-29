@@ -195,7 +195,10 @@ func (d *Dynadot) Register(ctx context.Context, domain string) Result {
 			dom[k] = c
 		}
 	}
-	body, _ := json.Marshal(map[string]any{"domain": dom, "currency": d.c.Currency, "register_premium": false})
+	// the register endpoint only accepts upper-case ISO codes ("USD"); "usd"
+	// is rejected with 400 "Invalid value for parameter 'currency'" (search
+	// accepts both). Verified live 2026-11-29.
+	body, _ := json.Marshal(map[string]any{"domain": dom, "currency": strings.ToUpper(d.c.Currency), "register_premium": false})
 	if d.dry {
 		return Result{Outcome: DryRun, Message: "dry run: would POST /restful/v2/domains/" + domain + "/register"}
 	}
@@ -230,7 +233,8 @@ func (d *Dynadot) Register(ctx context.Context, domain string) Result {
 	case 402, 401, 403, 404:
 		return Result{Outcome: Fatal, Message: msg}
 	case 400:
-		if strings.Contains(msg, "not supported") || strings.Contains(msg, "Could not parse") || strings.Contains(msg, "invalid") || strings.Contains(msg, "minimum registration period") {
+		low := strings.ToLower(msg)
+		if strings.Contains(low, "not supported") || strings.Contains(low, "could not parse") || strings.Contains(low, "invalid") || strings.Contains(low, "minimum registration period") {
 			return Result{Outcome: Fatal, Message: msg}
 		}
 		return Result{Outcome: Retryable, Message: msg}
