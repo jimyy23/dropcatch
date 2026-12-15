@@ -109,8 +109,14 @@ per IP: one query per ~6 s is fine, faster gets the IP blocked for ~6 min, so it
 paced at 6.5 s), RDAP `ccrdap.twnic.tw` with its snapshot time, and the live `.tw` DNS zone (republished every
 30-90 s, not rate-limited: a delegation appearing means registered). The sidecar remains the fallback.
 
+**.ca direct source** (`CIRA direct`, on by default): CIRA's own availability API
+`api.ca.fury.ca/api/domain/validate?domain=x.ca` (AVAILABLE / REGISTERED / BLOCKED / INVALID) plus RDAP
+`rdap.ca.fury.ca` for the lifecycle (validate shows a TBR name as REGISTERED; RDAP shows "pending delete") and dates.
+Measured from one IP: ~50 ms, no throttling at 200 requests in ~1 s, no-cache answers. One `validate` answer commits
+a status change (it is the registry itself). The sidecar remains the fallback.
+
 **Release watch.** Around a domain's expected release the monitor polls fast: `.tw` 05:55-06:10 UTC every second
-(DNS each tick, port 43 whenever the per-IP budget allows, RDAP every 30 s), `.ca` every 10 s through the TBR
+(DNS each tick, port 43 whenever the per-IP budget allows, RDAP every 30 s), `.ca` every 2 s through the TBR
 session, `.lu` every 1-2 min from End Date -1 day 23:00 to End Date 12:00 UTC.
 
 ## Scheduled fire (registry release time)

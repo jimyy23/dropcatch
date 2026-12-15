@@ -380,3 +380,14 @@ func TestLUDropRegistrarFirst(t *testing.T) {
 		t.Fatalf("%d unconfirmed events, want at most one per episode", unconf)
 	}
 }
+
+// CIRA's availability API is the registry itself: one answer commits.
+func TestCIRAValidateCommitsAtOnce(t *testing.T) {
+	e, st, _, id := setup(t)
+	st.SaveObservation(id, store.StatusPendingDelete, "cira", "", &store.Info{PendingDelete: true})
+	d, _ := st.GetDomain(id)
+	r := e.observe(d, monitor.Observation{Source: monitor.SrcCIRA, Via: "validate", Status: store.StatusAvailable, Start: time.Now()}, "watch")
+	if !r.Changed || r.Status != store.StatusAvailable {
+		t.Fatalf("%+v", r)
+	}
+}

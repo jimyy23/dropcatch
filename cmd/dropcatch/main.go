@@ -98,6 +98,7 @@ func main() {
 		}
 	}
 	twnic := monitor.NewTWNIC(6500 * time.Millisecond)
+	cira := monitor.NewCIRA(200 * time.Millisecond)
 	var regSources []*monitor.RegistrarSource
 	for _, r := range regs.Ready() {
 		regSources = append(regSources, monitor.NewRegistrarSource(r, 2*time.Second, 60))
@@ -120,6 +121,12 @@ func main() {
 			mon.SetTWNIC(twnic)
 		} else {
 			mon.SetTWNIC(nil)
+		}
+		cira.SetGap(time.Duration(settings.Int(st, "cira_gap_ms")) * time.Millisecond)
+		if settings.Bool(st, "cira_direct") {
+			mon.SetCIRA(cira)
+		} else {
+			mon.SetCIRA(nil)
 		}
 		mon.Configure(settings.MonitorConfig(st), whois, []monitor.Source{cloudean, regery}, regSources)
 	}

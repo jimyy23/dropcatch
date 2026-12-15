@@ -85,8 +85,10 @@ var ReleaseRules = []ReleaseRule{
 		DefaultLead:     10,
 		DefaultDuration: 90,
 		Compute:         caRelease,
+		// CIRA's own availability API answers in ~50 ms without throttling:
+		// every 2 s through the session
 		Watch: func(release, _ time.Time) (time.Time, time.Time, time.Duration) {
-			return release.Add(-2 * time.Minute), release.Add(90 * time.Minute), 10 * time.Second
+			return release.Add(-2 * time.Minute), release.Add(90 * time.Minute), 2 * time.Second
 		},
 	},
 	{

@@ -32,6 +32,21 @@ type Manager struct {
 	web        map[string]Source
 	registrars []*RegistrarSource
 	twnic      *TWNIC // direct .tw registry source
+	cira       *CIRA  // direct .ca registry source
+}
+
+// SetCIRA sets the direct .ca registry source (nil disables it).
+func (m *Manager) SetCIRA(c *CIRA) {
+	m.mu.Lock()
+	m.cira = c
+	m.mu.Unlock()
+}
+
+// CIRA returns the direct .ca source, if enabled.
+func (m *Manager) CIRA() *CIRA {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.cira
 }
 
 // SetTWNIC sets the direct .tw registry source (nil disables it).
@@ -57,6 +72,9 @@ func (m *Manager) whoisNames() []string {
 	var out []string
 	if m.twnic != nil {
 		out = append(out, SrcTWNIC)
+	}
+	if m.cira != nil {
+		out = append(out, SrcCIRA)
 	}
 	if m.whois != nil {
 		out = append(out, SrcWhois)
@@ -120,6 +138,9 @@ func (m *Manager) SourceNames() []string {
 		if m.twnic != nil {
 			out = append(out, SrcTWNIC)
 		}
+		if m.cira != nil {
+			out = append(out, SrcCIRA)
+		}
 		if m.whois != nil {
 			out = append(out, SrcWhois)
 		}
@@ -148,6 +169,12 @@ func (m *Manager) source(name string) Source {
 			return nil
 		}
 		return m.twnic
+	}
+	if name == SrcCIRA {
+		if m.cira == nil {
+			return nil
+		}
+		return m.cira
 	}
 	if name == SrcWhois {
 		if m.whois == nil {
@@ -183,7 +210,7 @@ func (m *Manager) Plan(suffix string) []string {
 	}
 	var cs []cand
 	for i, n := range names {
-		if n == SrcTWNIC && !IsTW(suffix) {
+		if n == SrcTWNIC && !IsTW(suffix) || n == SrcCIRA && !IsCA(suffix) {
 			continue
 		}
 		h := m.st.Health(suffix, n)
@@ -403,7 +430,7 @@ func (m *Manager) Confirm(ctx context.Context, d domainutil.Name, trigger *Obser
 			if !m.st.Health(d.Suffix, name).Usable(time.Now()) {
 				continue
 			}
-			if name == SrcTWNIC && !IsTW(d.Suffix) {
+			if name == SrcTWNIC && !IsTW(d.Suffix) || name == SrcCIRA && !IsCA(d.Suffix) {
 				continue
 			}
 			src := m.source(name)

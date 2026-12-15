@@ -67,7 +67,7 @@ func judge(d *store.Domain, o monitor.Observation, now time.Time) verdict {
 
 // strongSource: answers read straight from the registry.
 func strongSource(o monitor.Observation) bool {
-	return o.Source == monitor.SrcTWNIC && o.Via == "port43" || o.Via == "sidecar-whois"
+	return o.Source == monitor.SrcTWNIC && o.Via == "port43" || o.Via == "sidecar-whois" || o.Source == monitor.SrcCIRA && strings.HasPrefix(o.Via, "validate")
 }
 
 // confirmationsNeeded is how many consecutive agreeing answers commit a
@@ -82,6 +82,9 @@ func confirmationsNeeded(d *store.Domain, o monitor.Observation) int {
 		(d.Created.IsZero() || o.Info.Created.After(d.Created)) &&
 		(d.FireAt.IsZero() || !o.Info.Created.Before(d.FireAt.Add(-time.Minute))) {
 		return 1
+	}
+	if o.Source == monitor.SrcCIRA && strings.HasPrefix(o.Via, "validate") {
+		return 1 // the registry's own live availability API
 	}
 	if o.Source == monitor.SrcTWNIC && o.Via == "port43" {
 		return 1

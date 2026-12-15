@@ -515,6 +515,8 @@ func srcLabel(s string) string {
 		return "WHOIS/RDAP"
 	case "twnic":
 		return "TWNIC direct"
+	case "cira":
+		return "CIRA direct"
 	case "cloudean":
 		return "Cloudean"
 	case "regery":

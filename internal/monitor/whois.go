@@ -61,7 +61,7 @@ func NewExternalWhois(baseURL, password string, timeout, gap time.Duration) *Who
 
 // IsWhois reports whether a source name is a WHOIS/RDAP lookup (internal or external).
 func IsWhois(name string) bool {
-	return name == SrcWhois || name == SrcTWNIC || strings.HasPrefix(name, SrcWhoisExtPrefix)
+	return name == SrcWhois || name == SrcTWNIC || name == SrcCIRA || strings.HasPrefix(name, SrcWhoisExtPrefix)
 }
 
 func (w *Whois) Name() string  { return w.name }
