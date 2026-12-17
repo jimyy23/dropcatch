@@ -25,6 +25,11 @@ import (
 //
 // Only 10 concurrent sessions are allowed per account, so one session is
 // shared and renewed on 401. Contact handles must exist in the account.
+// netimDefaultNS are Netim's own nameservers (as in its API documentation),
+// used when NETIM_NAMESERVERS is empty. Netim rejects a create without the
+// extension's minimum number of nameservers (two for most TLDs).
+var netimDefaultNS = []string{"ns1.netim.net", "ns2.netim.net", "ns3.netim.net"}
+
 type Netim struct {
 	c    config.Netim
 	base string
@@ -54,7 +59,19 @@ func (n *Netim) Problem() string {
 	if n.c.OwnerID == "" {
 		return "set NETIM_OWNER_ID (an owner contact handle)"
 	}
+	if len(n.c.Nameservers) == 1 {
+		return "NETIM_NAMESERVERS needs at least two nameservers (or leave it empty for Netim's)"
+	}
 	return ""
+}
+
+// nameservers returns the nameservers sent with a create (at most five).
+func (n *Netim) nameservers() []string {
+	ns := n.c.Nameservers
+	if len(ns) == 0 {
+		ns = netimDefaultNS
+	}
+	return ns[:min(len(ns), 5)]
 }
 
 func (n *Netim) session(ctx context.Context, renew bool) (string, error) {
@@ -182,10 +199,8 @@ type netimOp struct {
 
 func (n *Netim) Register(ctx context.Context, domain string) Result {
 	body := map[string]any{"idOwner": n.c.OwnerID, "idAdmin": n.c.AdminID, "idTech": n.c.TechID, "idBilling": n.c.BillID, "duration": 1}
-	for i, ns := range n.c.Nameservers {
-		if i < 5 {
-			body[fmt.Sprintf("ns%d", i+1)] = ns
-		}
+	for i, ns := range n.nameservers() {
+		body[fmt.Sprintf("ns%d", i+1)] = ns
 	}
 	if n.dry {
 		return Result{Outcome: DryRun, Message: "dry run: would POST /domain/" + domain + "/"}
@@ -204,7 +219,9 @@ func (n *Netim) Register(ctx context.Context, domain string) Result {
 		switch {
 		case strings.Contains(low, "not available"), strings.Contains(low, "already"), strings.Contains(low, "unavailable"):
 			return Result{Outcome: Unavailable, Message: msg}
-		case strings.Contains(low, "balance"), strings.Contains(low, "contact"), strings.Contains(low, "owner"), strings.Contains(low, "closed"), strings.Contains(low, "not sold"), strings.Contains(low, "duration"):
+		case strings.Contains(low, "balance"), strings.Contains(low, "contact"), strings.Contains(low, "owner"), strings.Contains(low, "closed"), strings.Contains(low, "not sold"), strings.Contains(low, "duration"),
+			strings.Contains(low, "nameserver"), strings.Contains(low, "name server"):
+			// configuration errors: retrying the same order cannot succeed
 			return Result{Outcome: Fatal, Message: msg}
 		}
 		return Result{Outcome: Retryable, Message: msg}

@@ -679,3 +679,61 @@ func TestDynadotUnsupportedIsFatal(t *testing.T) {
 		t.Fatalf("unsupported suffix must stop the registrar, got %s", res.Outcome)
 	}
 }
+
+func TestNetimRegisterSendsNameservers(t *testing.T) {
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/session/":
+			w.Write([]byte(`{"access_token":"T"}`))
+		case r.Method == "POST" && r.URL.Path == "/domain/example.lu/":
+			json.NewDecoder(r.Body).Decode(&got)
+			if got["ns1"] == nil || got["ns2"] == nil {
+				w.WriteHeader(400)
+				w.Write([]byte(`{"message":"Missing nameservers: at least 2 nameservers are required"}`))
+				return
+			}
+			w.Write([]byte(`{"ID_OPE":12,"STATUS":"Pending","MESSAGE":""}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	// no NETIM_NAMESERVERS: Netim's nameservers are sent
+	n := NewNetim(config.Netim{ID: "ID", Password: "PW", OwnerID: "OW1", AdminID: "ID", TechID: "ID", BillID: "ID"}, false)
+	n.base = srv.URL
+	if r := n.Register(context.Background(), "example.lu"); r.Outcome != Pending {
+		t.Fatalf("default NS: %+v", r)
+	}
+	if got["ns1"] != "ns1.netim.net" || got["ns2"] != "ns2.netim.net" || got["ns3"] != "ns3.netim.net" || got["ns4"] != nil {
+		t.Fatalf("default NS body: %v", got)
+	}
+	// configured nameservers win, capped at five
+	n = NewNetim(config.Netim{ID: "ID", Password: "PW", OwnerID: "OW1", Nameservers: []string{"a.ns", "b.ns", "c.ns", "d.ns", "e.ns", "f.ns"}}, false)
+	n.base = srv.URL
+	n.Register(context.Background(), "example.lu")
+	if got["ns1"] != "a.ns" || got["ns5"] != "e.ns" || got["ns6"] != nil {
+		t.Fatalf("configured NS body: %v", got)
+	}
+	// a single configured nameserver is flagged before any order is placed
+	if p := NewNetim(config.Netim{ID: "ID", Password: "PW", OwnerID: "OW1", Nameservers: []string{"a.ns"}}, false).Problem(); p == "" {
+		t.Fatal("one nameserver should be a configuration problem")
+	}
+}
+
+func TestNetimNameserverErrorIsFatal(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/session/" {
+			w.Write([]byte(`{"access_token":"T"}`))
+			return
+		}
+		w.WriteHeader(400)
+		w.Write([]byte(`{"message":"The minimal number of nameservers is 2"}`))
+	}))
+	defer srv.Close()
+	n := NewNetim(config.Netim{ID: "ID", Password: "PW", OwnerID: "OW1", Nameservers: []string{"a.ns", "b.ns"}}, false)
+	n.base = srv.URL
+	if r := n.Register(context.Background(), "example.lu"); r.Outcome != Fatal {
+		t.Fatalf("nameserver error should not be retried: %+v", r)
+	}
+}
